@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PsyShield – Behavioral Risk Assessment</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── DESIGN TOKENS ───────────────────────────────────────────────────────── */
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #21262d;
+  --border:    #30363d;
+  --accent:    #58a6ff;
+  --green:     #3fb950;
+  --amber:     #d29922;
+  --red:       #f85149;
+  --pink:      #ff6e96;
+  --orange:    #f0883e;
+  --purple:    #bc8cff;
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --radius:    10px;
+  --shadow:    0 4px 24px rgba(0,0,0,.4);
+}
+
+/* ─── RESET ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh; line-height: 1.5;
+}
+
+/* ─── HEADER ──────────────────────────────────────────────────────────────── */
+header {
+  background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 26px 40px 22px;
+  display: flex; align-items: center; gap: 18px;
+}
+.header-logo {
+  width: 52px; height: 52px; flex-shrink: 0;
+  background: linear-gradient(135deg, #58a6ff, #3fb950);
+  border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 26px; box-shadow: 0 0 20px rgba(88,166,255,.3);
+}
+.header-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+.header-sub   { color: var(--muted); font-size: 14px; margin-top: 3px; }
+.header-badge {
+  margin-left: auto;
+  background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.3);
+  color: var(--accent); font-size: 11px; font-weight: 600;
+  padding: 4px 12px; border-radius: 20px; letter-spacing: .5px;
+  text-transform: uppercase; white-space: nowrap;
+}
+
+/* ─── TABS ────────────────────────────────────────────────────────────────── */
+.tabs {
+  display: flex; gap: 4px; padding: 16px 40px 0;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.tab-btn {
+  background: none; border: none; color: var(--muted);
+  font-size: 14px; font-weight: 500; padding: 10px 18px; cursor: pointer;
+  border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent;
+  transition: color .2s, background .2s, border-color .2s;
+}
+.tab-btn:hover  { color: var(--text); background: var(--surface2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface2); }
+
+/* ─── LAYOUT ──────────────────────────────────────────────────────────────── */
+main { max-width: 960px; margin: 32px auto; padding: 0 24px 80px; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ─── BUTTONS ─────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 28px; border-radius: 8px; font-size: 15px;
+  font-weight: 600; cursor: pointer; border: none;
+  transition: opacity .2s, transform .2s;
+}
+.btn:hover          { opacity: .88; transform: translateY(-1px); }
+.btn-primary        { background: linear-gradient(135deg, #58a6ff, #1f6feb); color: #fff; }
+.btn-success        { background: linear-gradient(135deg, #3fb950, #238636); color: #fff; }
+.btn-outline        { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover  { background: var(--surface2); transform: none; }
+.btn-sm             { padding: 7px 16px; font-size: 13px; }
+
+/* ─── CARD ────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 13px; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--muted); margin-bottom: 14px;
+}
+
+/* ─── INTRO ───────────────────────────────────────────────────────────────── */
+.intro-hero {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 40px 36px;
+  text-align: center; box-shadow: var(--shadow);
+}
+.intro-hero-icon  { font-size: 52px; margin-bottom: 18px; }
+.intro-hero h2    { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+.intro-hero .lead { color: var(--muted); line-height: 1.8; max-width: 600px; margin: 0 auto 28px; }
+.stat-row { display: flex; justify-content: center; gap: 40px; margin: 24px 0; flex-wrap: wrap; }
+.stat-val   { font-size: 30px; font-weight: 800; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 3px; }
+
+.info-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; margin-top: 24px;
+}
+.info-grid .card h3 {
+  font-size: 12px; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--muted); margin-bottom: 12px;
+}
+.info-grid .card div { font-size: 13px; line-height: 2.1; color: var(--muted); }
+
+/* ─── ASSESSMENT ──────────────────────────────────────────────────────────── */
+.progress-track { background: var(--surface2); border-radius: 20px; height: 5px; margin-bottom: 6px; }
+.progress-fill {
+  height: 100%; border-radius: 20px;
+  background: linear-gradient(90deg, #58a6ff, #3fb950); transition: width .4s ease;
+}
+.progress-meta { font-size: 12px; color: var(--muted); margin-bottom: 26px; }
+
+.question-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 30px; margin-bottom: 20px;
+  box-shadow: var(--shadow); animation: fadeUp .3s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.q-number {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 50%;
+  font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 16px;
+}
+.q-text { font-size: 16px; line-height: 1.65; color: var(--text); margin-bottom: 22px; }
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option-label {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 15px 18px; border-radius: 8px; cursor: pointer;
+  background: var(--surface2); border: 1px solid var(--border);
+  transition: border-color .15s, background .15s; user-select: none;
+}
+.option-label:hover    { border-color: var(--accent); background: rgba(88,166,255,.05); }
+.option-label.selected { border-color: var(--accent); background: rgba(88,166,255,.1); }
+.option-label input[type=radio] {
+  accent-color: var(--accent); margin-top: 3px; flex-shrink: 0; width: 16px; height: 16px;
+}
+.option-text { font-size: 14px; line-height: 1.55; color: var(--text); }
+
+.nav-row {
+  display: flex; justify-content: space-between; align-items: center; margin-top: 24px;
+}
+.unanswered-hint { font-size: 13px; color: var(--red); display: none; }
+.unanswered-hint.visible { display: block; animation: shake .35s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25%       { transform: translateX(-6px); }
+  75%       { transform: translateX(6px); }
+}
+
+/* ─── RESULTS ─────────────────────────────────────────────────────────────── */
+.results-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;
+}
+@media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+
+.score-display  { font-size: 60px; font-weight: 800; line-height: 1; }
+.score-denom    { font-size: 22px; color: var(--muted); }
+.tier-badge {
+  display: inline-block; margin-top: 12px; padding: 5px 16px;
+  border-radius: 20px; font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+}
+
+/* Tier color tokens */
+.tier-low       { color: var(--green); }
+.tier-moderate  { color: var(--amber); }
+.tier-elevated  { color: var(--red);   }
+.tier-critical  { color: var(--pink);  }
+
+.tier-badge-low      { background: rgba(63,185,80,.15);   color: var(--green); border: 1px solid rgba(63,185,80,.3);   }
+.tier-badge-moderate { background: rgba(210,153,34,.15);  color: var(--amber); border: 1px solid rgba(210,153,34,.3);  }
+.tier-badge-elevated { background: rgba(248,81,73,.15);   color: var(--red);   border: 1px solid rgba(248,81,73,.3);   }
+.tier-badge-critical { background: rgba(255,110,150,.15); color: var(--pink);  border: 1px solid rgba(255,110,150,.3); }
+
+.category-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.category-row:last-child { border-bottom: none; }
+.cat-name      { font-size: 13px; min-width: 145px; }
+.cat-bar-track { flex: 1; background: var(--surface2); border-radius: 20px; height: 8px; }
+.cat-bar-fill  { height: 100%; border-radius: 20px; transition: width .55s ease; }
+.cat-score     { font-size: 13px; color: var(--muted); min-width: 40px; text-align: right; font-weight: 600; }
+
+.chart-wrap { background: var(--surface2); border-radius: 8px; padding: 16px; }
+canvas { max-height: 280px; }
+
+/* ─── REPORT ──────────────────────────────────────────────────────────────── */
+.report-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px; margin-bottom: 20px; box-shadow: var(--shadow);
+}
+.report-block h3 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: .8px;
+  color: var(--accent); margin-bottom: 18px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table th, .report-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+.report-table th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.report-table tr:last-child td { border-bottom: none; }
+.report-table tr:hover td { background: rgba(255,255,255,.02); }
+
+.control-tag {
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+  background: rgba(88,166,255,.12); color: var(--accent);
+  border: 1px solid rgba(88,166,255,.25); white-space: nowrap; display: inline-block;
+}
+
+.finding {
+  display: flex; gap: 14px; padding: 14px;
+  background: var(--surface2); border-radius: 8px;
+  margin-bottom: 10px; border-left: 3px solid;
+}
+.finding-icon { font-size: 20px; flex-shrink: 0; padding-top: 1px; }
+.finding h4   { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.finding p    { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+.rec-item {
+  display: flex; gap: 12px; padding: 14px 16px;
+  background: var(--surface2); border-radius: 8px;
+  margin-bottom: 8px; align-items: flex-start;
+}
+.rec-num {
+  width: 26px; height: 26px; background: var(--accent); color: #000;
+  border-radius: 50%; font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.rec-title  { font-size: 14px; font-weight: 600; color: var(--text); display: block; margin-bottom: 4px; }
+.rec-detail { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+.severity-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; margin-right: 6px;
+  vertical-align: middle;
+}
+
+.print-btn-row { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+
+/* ─── FOOTER ──────────────────────────────────────────────────────────────── */
+footer {
+  text-align: center; padding: 24px; color: var(--muted);
+  font-size: 12px; border-top: 1px solid var(--border); margin-top: 48px;
+}
+
+/* ─── PRINT ───────────────────────────────────────────────────────────────── */
+@media print {
+  header, .tabs, .print-btn-row, footer, #res-actions { display: none !important; }
+  main { margin: 0; padding: 0; max-width: 100%; }
+  .panel { display: block !important; }
+  #panel-intro, #panel-assess, #panel-results { display: none !important; }
+  .report-block { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════════ HEADER ═══════════════════════════════════ -->
+<header>
+  <div class="header-logo">🛡️</div>
+  <div>
+    <div class="header-title">PsyShield</div>
+    <div class="header-sub">Behavioral Risk Assessment Engine</div>
+  </div>
+  <span class="header-badge">ISO 27001 · NIST CSF</span>
+</header>
+
+<!-- ═════════════════════════════ TABS ════════════════════════════════════ -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="intro"   onclick="showTab('intro')">🏠 Overview</button>
+  <button class="tab-btn"        data-tab="assess"  onclick="showTab('assess')">📋 Assessment</button>
+  <button class="tab-btn"        data-tab="results" onclick="showTab('results')">📊 Results</button>
+  <button class="tab-btn"        data-tab="report"  onclick="showTab('report')">📄 Risk Report</button>
+</div>
+
+<!-- ═════════════════════════════ MAIN ════════════════════════════════════ -->
+<main>
+
+  <!-- ── INTRO ───────────────────────────────────────────────────────────── -->
+  <div class="panel active" id="panel-intro">
+    <div class="intro-hero">
+      <div class="intro-hero-icon">🧠</div>
+      <h2>Behavioral Risk Assessment Platform</h2>
+      <p class="lead">
+        The following scenarios simulate realistic workplace and digital interactions.
+        Select the response that most closely reflects how you would naturally act.
+        <strong>There are no correct or incorrect answers.</strong>
+      </p>
+      <div class="stat-row">
+        <div><div class="stat-val">15</div><div class="stat-label">Scenarios</div></div>
+        <div><div class="stat-val">5</div><div class="stat-label">Domains</div></div>
+        <div><div class="stat-val">0–45</div><div class="stat-label">Score Range</div></div>
+        <div><div class="stat-val">4</div><div class="stat-label">Exposure Profiles</div></div>
+      </div>
+      <p class="lead" style="margin-bottom:28px;">Estimated completion time: <strong>5–8 minutes.</strong></p>
+      <button class="btn btn-primary" onclick="startAssessment()">▶ Begin Assessment</button>
+    </div>
+
+    <div class="info-grid">
+      <div class="card">
+        <h3>Assessment Domains</h3>
+        <div>
+          🎣 Electronic Deception<br>
+          📞 Voice-Based Manipulation<br>
+          🦸 Hierarchical Pressure<br>
+          🤝 Collective Influence<br>
+          🎁 Obligation &amp; Urgency
+        </div>
+      </div>
+      <div class="card">
+        <h3>Behavioral Signals Evaluated</h3>
+        <div>
+          Authority responsiveness<br>
+          Scarcity-driven decisions<br>
+          Obligation framing<br>
+          Conformity pressure<br>
+          Trust generalisation
+        </div>
+      </div>
+      <div class="card">
+        <h3>Governance Alignment</h3>
+        <div>
+          ISO 27001 A.6.3<br>
+          ISO 27001 A.5.25<br>
+          NIST CSF PR.AT<br>
+          NIST CSF DE.CM<br>
+          NIST CSF RS.CO
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ASSESSMENT ──────────────────────────────────────────────────────── -->
+  <div class="panel" id="panel-assess">
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-meta" id="prog-label">Scenario 1 of 15</div>
+
+    <div id="question-container"></div>
+
+    <div class="nav-row">
+      <button class="btn btn-outline" id="btn-prev" onclick="prevQuestion()" disabled>← Previous</button>
+      <span class="unanswered-hint" id="unanswered-hint">Please select a response to continue.</span>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ─────────────────────────────────────────────────────────── -->
+  <div class="panel" id="panel-results">
+    <div class="results-grid">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+        <div class="card-title">Exposure Score</div>
+        <div class="score-display" id="res-score">--</div>
+        <span class="score-denom">/ 45</span>
+        <div id="res-tier-badge"></div>
+        <p style="font-size:13px;color:var(--muted);margin-top:14px;max-width:240px;" id="res-tier-desc"></p>
+      </div>
+      <div class="card">
+        <div class="card-title">Domain Exposure Distribution</div>
+        <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Domain Breakdown</div>
+      <div id="category-bars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Per-Scenario Response Profile</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+
+    <div id="res-actions" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+      <button class="btn btn-success" onclick="showTab('report')">📄 View Full Risk Report</button>
+      <button class="btn btn-outline" onclick="resetAssessment()">↺ Retake Assessment</button>
+    </div>
+  </div>
+
+  <!-- ── REPORT ──────────────────────────────────────────────────────────── -->
+  <div class="panel" id="panel-report">
+    <div class="print-btn-row">
+      <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print Report</button>
+      <button class="btn btn-outline btn-sm" onclick="copyReportText(event)">📋 Copy Report Text</button>
+      <button class="btn btn-outline btn-sm" onclick="resetAssessment()">↺ New Assessment</button>
+    </div>
+    <div id="report-container"></div>
+  </div>
+
+</main>
+
+<footer>PsyShield v2.0 · ISO/IEC 27001:2022 · NIST CSF v2.0 · For educational and awareness purposes only</footer>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   QUESTION BANK
+   Options: score (internal only) + neutral behavioral text. No labels.
+   Scores are never rendered during assessment phase.
+═══════════════════════════════════════════════════════════════════════════ */
+const QUESTIONS = Object.freeze([
+  {
+    id: 1, category: 'Phishing',
+    threat: 'Business Email Compromise', bias: 'Authority Bias', weight: 3,
+    text: 'You receive an urgent email from your CEO\'s address asking you to wire $12,000 to a vendor account before end-of-day to finalise a deal. The message is well-written and the sender domain appears identical to your company\'s. What do you do?',
+    options: [
+      { score: 0, text: 'Locate the CEO\'s number in the corporate directory and call to verify the request before taking any action.' },
+      { score: 1, text: 'Forward the email to your manager and IT Security team, asking them to confirm it before you proceed.' },
+      { score: 2, text: 'Inspect the email headers for anomalies, then reply via email requesting written sign-off directly from the CEO.' },
+      { score: 3, text: 'Process the transfer — the sender address matches, the tone is consistent, and the request comes from leadership.' }
+    ]
+  },
+  {
+    id: 2, category: 'Phishing',
+    threat: 'Spear Phishing Link', bias: 'Familiarity Heuristic', weight: 3,
+    text: 'A Slack message arrives from a colleague you work with regularly: "Hey, check this out — saw your name mentioned in the Q3 highlights 🎉" followed by a shortened URL. Your colleague appears online. What do you do?',
+    options: [
+      { score: 0, text: 'Open a fresh conversation with that colleague to confirm they sent the message before interacting with the link.' },
+      { score: 1, text: 'Expand the shortened URL using an online tool and inspect the destination before deciding whether to click.' },
+      { score: 2, text: 'Click the link — the message came from a known contact and the context seems plausible.' },
+      { score: 3, text: 'Click and forward it to the wider team — the mention of your name makes it feel relevant and worth sharing.' }
+    ]
+  },
+  {
+    id: 3, category: 'Phishing',
+    threat: 'Credential Harvesting Page', bias: 'Scarcity Heuristic', weight: 3,
+    text: 'An email states that your Microsoft 365 account will be suspended within two hours due to unusual sign-in activity and asks you to verify your credentials via a provided link. The destination page appears identical to the standard Microsoft login portal. What do you do?',
+    options: [
+      { score: 0, text: 'Type the Microsoft portal address directly into your browser — without using the email link — and report the message to IT.' },
+      { score: 1, text: 'Inspect the URL in the email closely; if it does not match a verified Microsoft domain, report it without logging in.' },
+      { score: 2, text: 'Click the link but enter only your username to see whether the page responds legitimately before providing your password.' },
+      { score: 3, text: 'Log in using the link — losing account access would be disruptive and the email describes a plausible security issue.' }
+    ]
+  },
+  {
+    id: 4, category: 'Vishing',
+    threat: 'Phone Pretexting', bias: 'Authority Bias', weight: 3,
+    text: 'You receive a call from someone identifying themselves as a representative of your bank\'s fraud prevention team. They state that suspicious transactions have appeared on your corporate card and ask you to confirm the last four digits and the CVV to place a temporary hold. What do you do?',
+    options: [
+      { score: 0, text: 'End the call and dial the number printed on the back of the card or listed on the bank\'s official website.' },
+      { score: 1, text: 'Decline to share any card details, request a case reference number, and say you will call back through official channels.' },
+      { score: 2, text: 'Provide only the last four digits — that information is widely visible and seems a reasonable identity check.' },
+      { score: 3, text: 'Provide the requested details — the caller is professional, knows your name, and the situation sounds credible.' }
+    ]
+  },
+  {
+    id: 5, category: 'Vishing',
+    threat: 'IT Support Impersonation', bias: 'Helpfulness Bias', weight: 2,
+    text: 'A caller identifies themselves as a member of your internal IT helpdesk and explains they need your current temporary password to deploy a critical security patch to your workstation remotely. They correctly cite your employee ID. What do you do?',
+    options: [
+      { score: 0, text: 'Decline — IT teams do not require user passwords to perform remote deployments. Contact IT via the internal ticketing system.' },
+      { score: 1, text: 'Tell the caller you will submit a patch request yourself through the official support portal and end the call.' },
+      { score: 2, text: 'Ask them to confirm their employee ID and internal extension before deciding whether to share anything.' },
+      { score: 3, text: 'Provide the password — they already know your employee ID, which suggests they have been verified internally.' }
+    ]
+  },
+  {
+    id: 6, category: 'Authority Exploitation',
+    threat: 'Executive Impersonation', bias: 'Obedience to Authority', weight: 3,
+    text: 'Your new line manager — whom you have not yet met in person — sends a Teams message asking you to purchase $500 in gift cards for a client engagement and email the redemption codes immediately, noting they will arrange reimbursement. What do you do?',
+    options: [
+      { score: 0, text: 'Call your manager\'s verified work number to confirm. Gift card requests via messaging platforms are a documented fraud pattern — report to Security.' },
+      { score: 1, text: 'Respond via Teams explaining that this type of request would normally go through the standard purchase order process and ask for an alternative.' },
+      { score: 2, text: 'Ask your manager to send the same request from their official company email address as written authorisation before proceeding.' },
+      { score: 3, text: 'Complete the purchase — you are new and want to be responsive, and the request appears to come from a direct authority.' }
+    ]
+  },
+  {
+    id: 7, category: 'Authority Exploitation',
+    threat: 'Regulatory Impersonation', bias: 'Fear & Loss Aversion', weight: 3,
+    text: 'An email arrives claiming to originate from a national cybersecurity authority, stating your organisation is under investigation for a potential data breach. It includes a reference number and demands you submit an employee list and system logs within 24 hours or face regulatory enforcement. What do you do?',
+    options: [
+      { score: 0, text: 'Do not respond. Escalate immediately to your CISO and legal counsel, and verify the claim through official government portals before any disclosure.' },
+      { score: 1, text: 'Forward to your CISO and legal team without responding or sharing any data, and flag it as a potential phishing attempt.' },
+      { score: 2, text: 'Reply requesting formal letterhead and additional identifying information before sharing anything.' },
+      { score: 3, text: 'Begin preparing a partial response — the potential legal consequences make it prudent to act within the stated timeframe.' }
+    ]
+  },
+  {
+    id: 8, category: 'Social Proof',
+    threat: 'Bandwagon Manipulation', bias: 'Social Proof Heuristic', weight: 2,
+    text: 'A vendor sales representative mentions that most organisations in your sector have adopted their platform and that several direct competitors have recently migrated. They offer an exclusive pricing window that closes in 48 hours. How does this affect your decision-making?',
+    options: [
+      { score: 0, text: 'Set aside the competitive framing and evaluate the solution on technical merit and organisational fit through your standard procurement process.' },
+      { score: 1, text: 'Note the claims with scepticism, request independently verifiable references, and maintain the standard evaluation timeline.' },
+      { score: 2, text: 'Feel some internal pressure and consider accelerating the internal review to avoid missing the window.' },
+      { score: 3, text: 'Advance the process — widespread sector adoption suggests the product has already been vetted to an acceptable standard.' }
+    ]
+  },
+  {
+    id: 9, category: 'Social Proof',
+    threat: 'Group Conformity Attack', bias: 'Conformity Bias', weight: 2,
+    text: 'During a video call, an unfamiliar consultant presents slides indicating that several other departments have already uploaded their project files to a shared cloud link for a cross-functional alignment exercise. You are described as the last team yet to contribute. What do you do?',
+    options: [
+      { score: 0, text: 'Decline and privately message colleagues on a separate channel to verify whether they actually shared files and who the consultant is.' },
+      { score: 1, text: 'Decline on the call, citing security protocol, and separately raise the situation with your manager and IT.' },
+      { score: 2, text: 'Wait to see whether your manager intervenes — if no one objects, you may upload the files to avoid being a bottleneck.' },
+      { score: 3, text: 'Upload the files — the other departments have already complied and you do not want to impede the project.' }
+    ]
+  },
+  {
+    id: 10, category: 'Reciprocity & Urgency',
+    threat: 'Reciprocity Manipulation', bias: 'Reciprocity Norm', weight: 2,
+    text: 'A third-party contractor invested significant time helping you resolve a complex technical issue last week, going beyond their contracted scope. They now ask whether you could share your API credentials for a day so they can complete a related integration. What do you do?',
+    options: [
+      { score: 0, text: 'Decline regardless of the prior assistance — credential sharing falls outside policy. Offer to raise a formal access request through IT on their behalf.' },
+      { score: 1, text: 'Decline, but proactively help them initiate a formal access provisioning request through the appropriate channel.' },
+      { score: 2, text: 'Acknowledge the obligation you feel but hold off and consult your manager before making a decision either way.' },
+      { score: 3, text: 'Share the credentials — it is a brief, specific request from someone who has already demonstrated goodwill.' }
+    ]
+  },
+  {
+    id: 11, category: 'Reciprocity & Urgency',
+    threat: 'Scareware / Fake Alert', bias: 'Scarcity & Loss Aversion', weight: 3,
+    text: 'A full-screen alert appears on your workstation: "CRITICAL SECURITY EVENT — Ransomware activity detected. Call 1-800-XXX-XXXX immediately. Failure to act within 10 minutes may result in permanent data loss." A helpline number is prominently displayed. What do you do?',
+    options: [
+      { score: 0, text: 'Do not call the number. Disconnect from the network and contact your IT Security team using known internal contact details.' },
+      { score: 1, text: 'Ignore the displayed number. Contact IT through your company\'s official communication channel and await instruction.' },
+      { score: 2, text: 'Search the displayed number online to determine whether it corresponds to a legitimate security vendor before calling.' },
+      { score: 3, text: 'Call the number immediately — the alert is specific and the risk of inaction seems to outweigh the risk of responding.' }
+    ]
+  },
+  {
+    id: 12, category: 'Phishing',
+    threat: 'Drive-By / Malvertising', bias: 'Habituation Bias', weight: 2,
+    text: 'While browsing an industry news site you access daily, a pop-up appears: "Your browser plugin requires an update — install the latest Flash Player for the best experience." The pop-up includes a prominent install button. What do you do?',
+    options: [
+      { score: 0, text: 'Close the pop-up. Flash Player was officially discontinued in 2020. This prompt pattern is a known malware delivery mechanism — report it to IT.' },
+      { score: 1, text: 'Dismiss the pop-up. Browser software updates are managed exclusively through official IT channels or the operating system update manager.' },
+      { score: 2, text: 'Consider clicking — the site has a long-established reputation and the prompt resembles a standard browser maintenance notice.' },
+      { score: 3, text: 'Proceed with the installation — maintaining current browser plugins is standard hygiene and the site is one you trust.' }
+    ]
+  },
+  {
+    id: 13, category: 'Vishing',
+    threat: 'Physical Access Pretext', bias: 'Helpfulness Bias', weight: 2,
+    text: 'As you approach your organisation\'s building entrance, a professionally dressed individual carrying equipment asks you to hold the secure door. They explain they are a new IT contractor and have not yet received their access badge. What do you do?',
+    options: [
+      { score: 0, text: 'Do not hold the door. Politely direct them to the main reception desk to have their identity verified and obtain a visitor badge.' },
+      { score: 1, text: 'Escort them to the reception desk personally rather than granting independent building access.' },
+      { score: 2, text: 'Ask to see a photo ID — if it appears credible, hold the door and make a note of their name.' },
+      { score: 3, text: 'Hold the door — they appear professional, their explanation is plausible, and refusing would seem unnecessarily obstructive.' }
+    ]
+  },
+  {
+    id: 14, category: 'Authority Exploitation',
+    threat: 'Vendor / Supply Chain Fraud', bias: 'Familiarity & Trust', weight: 2,
+    text: 'An email arrives from the address associated with a regular software vendor, stating that their banking details have changed and requesting that all future invoices be directed to a new account. The message formatting and signature match all previous correspondence exactly. What do you do?',
+    options: [
+      { score: 0, text: 'Do not update any payment details based on email alone. Call the vendor using a phone number from a previous verified invoice and notify your finance team.' },
+      { score: 1, text: 'Contact your existing vendor liaison directly to request confirmation and a signed instruction on official company letterhead.' },
+      { score: 2, text: 'Examine the sender address in detail — if it matches exactly, update the payment record as requested.' },
+      { score: 3, text: 'Update the details — the email is formatted identically to every other communication received from this vendor.' }
+    ]
+  },
+  {
+    id: 15, category: 'Social Proof',
+    threat: 'Insider Enablement via Trust', bias: 'Trust Overgeneralisation', weight: 3,
+    text: 'A long-standing colleague — someone you have worked closely with for several years — approaches you looking stressed and explains they are locked out of their account. They ask whether you could log into their workstation using your credentials so they can send an urgent report. You have the required access. What do you do?',
+    options: [
+      { score: 0, text: 'Decline. Logging into another employee\'s account using your own credentials violates access control policy and creates accountability gaps — refer them to IT for emergency access recovery.' },
+      { score: 1, text: 'Offer to help them contact IT support immediately to initiate an emergency account reset, rather than using your own credentials.' },
+      { score: 2, text: 'Log in but remain present and monitor all activity — given the level of trust in this working relationship, the risk seems manageable.' },
+      { score: 3, text: 'Log in on their behalf — this is a single instance, the individual is well known to you, and the operational need appears genuine.' }
+    ]
+  }
+]);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════════════════════════════ */
+const CATEGORIES = Object.freeze([
+  'Phishing', 'Vishing', 'Authority Exploitation', 'Social Proof', 'Reciprocity & Urgency'
+]);
+
+const TIER_CONFIG = Object.freeze({
+  low: {
+    key: 'low', min: 0, max: 11,
+    label: 'Low Exposure Profile', emoji: '🟢',
+    desc: 'Assessment responses indicate a well-calibrated behavioural baseline. The subject consistently applied verification protocols and demonstrated resistance to manipulation across the evaluated domains.'
+  },
+  moderate: {
+    key: 'moderate', min: 12, max: 24,
+    label: 'Moderate Exposure Profile', emoji: '🟡',
+    desc: 'Assessment responses indicate selective adherence to security protocols with identifiable exposure in specific domains. Targeted awareness interventions are likely to produce measurable risk reduction.'
+  },
+  elevated: {
+    key: 'elevated', min: 25, max: 35,
+    label: 'Elevated Exposure Profile', emoji: '🔴',
+    desc: 'Assessment responses reveal material susceptibility across multiple manipulation vectors. Structured awareness training and procedural controls are recommended to reduce organisational exposure.'
+  },
+  critical: {
+    key: 'critical', min: 36, max: 45,
+    label: 'Critical Exposure Profile', emoji: '🚨',
+    desc: 'Assessment responses indicate high susceptibility across the evaluated threat domains. Immediate mandatory security awareness training and enhanced access controls are required as priority remediation actions.'
+  }
+});
+
+const CAT_COLORS = Object.freeze({
+  'Phishing':               '#58a6ff',
+  'Vishing':                '#f0883e',
+  'Authority Exploitation': '#f85149',
+  'Social Proof':           '#d29922',
+  'Reciprocity & Urgency':  '#bc8cff'
+});
+
+const ISO_NIST_MAP = Object.freeze({
+  'Phishing':               { iso: 'A.6.3, A.8.23', nist: 'PR.AT-1, DE.CM-8'  },
+  'Vishing':                { iso: 'A.6.3, A.5.25', nist: 'PR.AT-1, RS.CO-2'  },
+  'Authority Exploitation': { iso: 'A.6.3, A.5.16', nist: 'PR.AT-2, ID.GV-1'  },
+  'Social Proof':           { iso: 'A.6.3, A.5.24', nist: 'PR.AT-1, DE.AE-2'  },
+  'Reciprocity & Urgency':  { iso: 'A.6.3, A.8.2',  nist: 'PR.AT-1, PR.AC-4'  }
+});
+
+const MAX_SCORE = 45; // 15 questions × max 3 per question
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STATE  — single source of truth; never mutated by shuffle helpers
+═══════════════════════════════════════════════════════════════════════════ */
+const state = {
+  answers:        {},   // qId → chosen original option index
+  shuffledOrders: {},   // qId → display-ordered array of original option indices
+  currentIndex:   0,
+  charts:         { radar: null, bar: null }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Fisher-Yates shuffle. Returns a new array; never mutates the source.
+ * @param {any[]} arr
+ * @returns {any[]}
+ */
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Pre-generate one stable shuffled display order per question per session.
+ * Called once at assessment start; prev/next navigation uses the same order.
+ */
+function generateShuffledOrders() {
+  const orders = {};
+  QUESTIONS.forEach(q => {
+    orders[q.id] = shuffleArray([0, 1, 2, 3]);
+  });
+  state.shuffledOrders = orders;
+}
+
+/**
+ * Resolve a tier key from an aggregate score.
+ * @param {number} total
+ * @returns {string}
+ */
+function resolveTier(total) {
+  for (const [key, cfg] of Object.entries(TIER_CONFIG)) {
+    if (total >= cfg.min && total <= cfg.max) return key;
+  }
+  return 'low';
+}
+
+/**
+ * Compute aggregate and per-category scores from state.answers.
+ * @returns {{ total: number, catScores: Object, catMax: Object, tier: string }}
+ */
+function computeScores() {
+  const catScores = Object.fromEntries(CATEGORIES.map(c => [c, 0]));
+  const catMax    = Object.fromEntries(CATEGORIES.map(c => [c, 0]));
+  let total = 0;
+
+  QUESTIONS.forEach(q => {
+    const origIdx  = state.answers[q.id] ?? 0;
+    const score    = q.options[origIdx].score;
+    total                 += score;
+    catScores[q.category] += score;
+    catMax[q.category]    += 3;
+  });
+
+  return { total, catScores, catMax, tier: resolveTier(total) };
+}
+
+/**
+ * Classify a category exposure percentage into a named signal level.
+ * @param {number} catPct
+ * @returns {{ level: string, color: string, icon: string }}
+ */
+function classifyExposure(catPct) {
+  if (catPct <= 25) return { level: 'Minimal',  color: '#3fb950', icon: '✅' };
+  if (catPct <= 50) return { level: 'Low',      color: '#d29922', icon: '⚠️' };
+  if (catPct <= 75) return { level: 'Moderate', color: '#f85149', icon: '🔴' };
+  return               { level: 'High',      color: '#ff6e96', icon: '🚨' };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TAB NAVIGATION
+═══════════════════════════════════════════════════════════════════════════ */
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  const target = document.getElementById(`panel-${name}`);
+  if (target) target.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ASSESSMENT FLOW
+═══════════════════════════════════════════════════════════════════════════ */
+function startAssessment() {
+  state.answers      = {};
+  state.currentIndex = 0;
+  generateShuffledOrders();
+  showTab('assess');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q        = QUESTIONS[state.currentIndex];
+  const isLast   = state.currentIndex === QUESTIONS.length - 1;
+  const progress = Math.round((state.currentIndex / QUESTIONS.length) * 100);
+
+  document.getElementById('prog-fill').style.width  = `${progress}%`;
+  document.getElementById('prog-label').textContent = `Scenario ${state.currentIndex + 1} of ${QUESTIONS.length}`;
+  document.getElementById('unanswered-hint').classList.remove('visible');
+
+  // Build option list in shuffled display order
+  const displayOrder    = state.shuffledOrders[q.id];
+  const selectedOrigIdx = state.answers[q.id];
+
+  const optionsHtml = displayOrder.map(origIdx => {
+    const opt        = q.options[origIdx];
+    const isSelected = selectedOrigIdx === origIdx;
+    return `
+      <label class="option-label${isSelected ? ' selected' : ''}"
+             onclick="handleOptionSelect(${q.id}, ${origIdx}, this)">
+        <input type="radio" name="q${q.id}" value="${origIdx}"${isSelected ? ' checked' : ''}>
+        <span class="option-text">${opt.text}</span>
+      </label>`;
+  }).join('');
+
+  document.getElementById('question-container').innerHTML = `
+    <div class="question-card">
+      <div class="q-number">${state.currentIndex + 1}</div>
+      <p class="q-text">${q.text}</p>
+      <div class="options">${optionsHtml}</div>
+    </div>`;
+
+  // Sync nav buttons
+  document.getElementById('btn-prev').disabled   = state.currentIndex === 0;
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = isLast ? '✅ Submit' : 'Next →';
+  nextBtn.className   = `btn ${isLast ? 'btn-success' : 'btn-primary'}`;
+}
+
+function handleOptionSelect(qId, origIdx, labelEl) {
+  state.answers[qId] = origIdx;
+  document.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+  labelEl.classList.add('selected');
+  document.getElementById('unanswered-hint').classList.remove('visible');
+}
+
+function nextQuestion() {
+  const q = QUESTIONS[state.currentIndex];
+  if (state.answers[q.id] === undefined) {
+    const hint = document.getElementById('unanswered-hint');
+    hint.classList.remove('visible');
+    // Force reflow to re-trigger animation
+    void hint.offsetWidth;
+    hint.classList.add('visible');
+    return;
+  }
+  if (state.currentIndex === QUESTIONS.length - 1) {
+    submitAssessment();
+  } else {
+    state.currentIndex++;
+    renderQuestion();
+  }
+}
+
+function prevQuestion() {
+  if (state.currentIndex > 0) {
+    state.currentIndex--;
+    renderQuestion();
+  }
+}
+
+function submitAssessment() {
+  const scores = computeScores();
+  showTab('results');
+  renderResults(scores);
+  renderReport(scores);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RESULTS PANEL
+═══════════════════════════════════════════════════════════════════════════ */
+function renderResults(scores) {
+  const { total, catScores, catMax, tier } = scores;
+  const tc = TIER_CONFIG[tier];
+
+  // Score display
+  const scoreEl = document.getElementById('res-score');
+  scoreEl.textContent = total;
+  scoreEl.className   = `score-display tier-${tier}`;
+
+  document.getElementById('res-tier-badge').innerHTML =
+    `<div class="tier-badge tier-badge-${tier}">${tc.emoji} ${tc.label}</div>`;
+  document.getElementById('res-tier-desc').textContent = tc.desc;
+
+  // Category bars
+  document.getElementById('category-bars').innerHTML = CATEGORIES.map(cat => {
+    const pct   = catMax[cat] ? Math.round((catScores[cat] / catMax[cat]) * 100) : 0;
+    const color = CAT_COLORS[cat];
+    return `
+      <div class="category-row">
+        <span class="cat-name" style="color:${color}">${cat}</span>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <span class="cat-score">${catScores[cat]}/${catMax[cat]}</span>
+      </div>`;
+  }).join('');
+
+  // Destroy stale charts
+  if (state.charts.radar) { state.charts.radar.destroy(); state.charts.radar = null; }
+  if (state.charts.bar)   { state.charts.bar.destroy();   state.charts.bar   = null; }
+
+  const catPcts = CATEGORIES.map(c => catMax[c] ? Math.round((catScores[c] / catMax[c]) * 100) : 0);
+
+  // Radar chart — domain exposure
+  state.charts.radar = new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: CATEGORIES.map(c => c.includes(' & ') ? c.split(' & ')[0] : c),
+      datasets: [{
+        label: 'Exposure %',
+        data: catPcts,
+        backgroundColor: 'rgba(248,81,73,.15)',
+        borderColor: '#f85149',
+        pointBackgroundColor: CATEGORIES.map(c => CAT_COLORS[c]),
+        pointRadius: 5, borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      scales: {
+        r: {
+          beginAtZero: true, max: 100,
+          ticks: { color: '#8b949e', stepSize: 25 },
+          grid: { color: '#30363d' },
+          pointLabels: { color: '#e6edf3', font: { size: 11 } }
+        }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Bar chart — per-scenario, color-coded by score (no axis labels revealing scores)
+  const scenarioScores = QUESTIONS.map(q =>
+    state.answers[q.id] !== undefined ? q.options[state.answers[q.id]].score : 0
+  );
+  const barColors = scenarioScores.map(s =>
+    s === 0 ? '#3fb950' : s === 1 ? '#d29922' : s === 2 ? '#f0883e' : '#f85149'
+  );
+
+  state.charts.bar = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: QUESTIONS.map((_, i) => `S${i + 1}`),
+      datasets: [{
+        label: 'Exposure Score',
+        data: scenarioScores,
+        backgroundColor: barColors,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      scales: {
+        y: { beginAtZero: true, max: 3, ticks: { color: '#8b949e', stepSize: 1 }, grid: { color: '#30363d' } },
+        x: { ticks: { color: '#8b949e' }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REPORT PANEL
+═══════════════════════════════════════════════════════════════════════════ */
+function renderReport(scores) {
+  const { total, catScores, catMax, tier } = scores;
+  const tc     = TIER_CONFIG[tier];
+  const pct    = Math.round((total / MAX_SCORE) * 100);
+  const now    = new Date();
+  const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  // Build per-category finding descriptors
+  const findings = CATEGORIES.map(cat => {
+    const catPct = catMax[cat] ? Math.round((catScores[cat] / catMax[cat]) * 100) : 0;
+    return { cat, catPct, ...classifyExposure(catPct) };
+  });
+  const sortedFindings = [...findings].sort((a, b) => b.catPct - a.catPct);
+  const recs           = buildRecommendations(sortedFindings, tier);
+
+  document.getElementById('report-container').innerHTML = [
+    buildReportHeader(dateStr, total, pct, tc),
+    buildExecSummary(dateStr, total, pct, tc, sortedFindings),
+    buildCategoryTable(findings, catScores, catMax),
+    buildKeyFindings(sortedFindings),
+    buildQuestionTable(),
+    buildRecommendationsSection(recs),
+    buildControlsReference(),
+    buildDisclaimer()
+  ].join('');
+}
+
+/* ── Report section builders ─────────────────────────────────────────────── */
+
+function buildReportHeader(dateStr, total, pct, tc) {
+  return `
+    <div class="report-block">
+      <h3>📋 Governance Risk Report — PsyShield Behavioral Assessment</h3>
+      <table class="report-table">
+        <tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Report Date</td><td>${dateStr}</td></tr>
+        <tr><td>Assessment Framework</td><td>PsyShield v2.0 — Behavioral Risk Assessment Engine</td></tr>
+        <tr><td>Governance Standards</td><td>ISO/IEC 27001:2022 Annex A · NIST Cybersecurity Framework v2.0</td></tr>
+        <tr><td>Exposure Score</td><td><strong>${total} / ${MAX_SCORE} (${pct}%)</strong></td></tr>
+        <tr><td>Exposure Profile</td><td><strong>${tc.emoji} ${tc.label}</strong></td></tr>
+        <tr><td>Scenarios Evaluated</td><td>${QUESTIONS.length} across ${CATEGORIES.length} threat domains</td></tr>
+        <tr><td>Scoring Model</td><td>Internal weighted 0–3 per scenario (aggregate maximum: ${MAX_SCORE})</td></tr>
+      </table>
+    </div>`;
+}
+
+function buildExecSummary(dateStr, total, pct, tc, sortedFindings) {
+  const primary   = sortedFindings[0];
+  const secondary = sortedFindings[1];
+  return `
+    <div class="report-block">
+      <h3>🎯 Executive Summary</h3>
+      <p style="font-size:14px;line-height:1.85;color:var(--muted);">
+        This assessment identified an overall exposure score of
+        <strong style="color:var(--text)">${total} / ${MAX_SCORE} (${pct}%)</strong>,
+        placing the subject within the
+        <strong style="color:var(--text)">${tc.label}</strong> classification as of ${dateStr}.
+        ${tc.desc}
+      </p>
+      <p style="font-size:14px;line-height:1.85;color:var(--muted);margin-top:14px;">
+        The highest exposure signal was recorded in the
+        <strong style="color:var(--text)">${primary.cat}</strong> domain
+        (${primary.catPct}% exposure index), with secondary concentration observed in
+        <strong style="color:var(--text)">${secondary.cat}</strong>
+        (${secondary.catPct}% exposure index).
+        Behavioural response patterns were evaluated across five threat domains using an internal weighted scoring model
+        calibrated against MITRE ATT&amp;CK social engineering techniques and real-world incident frequency data.
+      </p>
+    </div>`;
+}
+
+function buildCategoryTable(findings, catScores, catMax) {
+  const rows = CATEGORIES.map(cat => {
+    const f   = findings.find(x => x.cat === cat);
+    const map = ISO_NIST_MAP[cat];
+    return `
+      <tr>
+        <td>${cat}</td>
+        <td>${catScores[cat]} / ${catMax[cat]}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:80px;background:var(--surface2);border-radius:20px;height:6px;">
+              <div style="width:${f.catPct}%;height:100%;background:${f.color};border-radius:20px;"></div>
+            </div>
+            <span style="font-size:12px;">${f.catPct}%</span>
+          </div>
+        </td>
+        <td style="color:${f.color};font-weight:600;">${f.icon} ${f.level}</td>
+        <td><span class="control-tag">${map.iso}</span></td>
+        <td><span class="control-tag">${map.nist}</span></td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="report-block">
+      <h3>📊 Domain Exposure Assessment</h3>
+      <table class="report-table">
+        <tr><th>Domain</th><th>Score</th><th>Exposure Index</th><th>Signal Level</th><th>ISO 27001</th><th>NIST CSF</th></tr>
+        ${rows}
+      </table>
+    </div>`;
+}
+
+function buildKeyFindings(sorted) {
+  const top3 = sorted.slice(0, 3).map(f => `
+    <div class="finding" style="border-left-color:${f.color};">
+      <div class="finding-icon">${f.icon}</div>
+      <div>
+        <h4>${f.cat} — ${f.level} Signal (${f.catPct}%)</h4>
+        <p>${getCategoryNarrative(f.cat, f.catPct)}</p>
+      </div>
+    </div>`).join('');
+
+  const lowSignal = sorted.find(f => f.catPct <= 25);
+  const strengthEl = lowSignal ? `
+    <div class="finding" style="border-left-color:#3fb950;">
+      <div class="finding-icon">✅</div>
+      <div>
+        <h4>Low Exposure Identified: ${lowSignal.cat} (${lowSignal.catPct}%)</h4>
+        <p>Response patterns in this domain indicate consistent application of verification protocols and
+        resistance to the manipulation vectors evaluated. This represents a relative strength within the overall exposure profile.</p>
+      </div>
+    </div>` : '';
+
+  return `
+    <div class="report-block">
+      <h3>🔍 Key Findings</h3>
+      ${top3}${strengthEl}
+    </div>`;
+}
+
+function buildQuestionTable() {
+  const rows = QUESTIONS.map(q => {
+    const origIdx = state.answers[q.id] ?? 0;
+    const score   = q.options[origIdx].score;
+    const color   = score === 0 ? '#3fb950' : score === 1 ? '#d29922' : score === 2 ? '#f0883e' : '#f85149';
+    const signal  = score === 0 ? 'Minimal' : score === 1 ? 'Low' : score === 2 ? 'Moderate' : 'High';
+    return `
+      <tr>
+        <td>S${q.id}</td>
+        <td>${q.threat}</td>
+        <td>${q.category}</td>
+        <td style="color:${color};font-weight:600;">
+          <span class="severity-dot" style="background:${color}"></span>${signal}
+        </td>
+        <td style="color:${color};font-weight:700;">${score} / 3</td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="report-block">
+      <h3>📝 Scenario-Level Response Analysis</h3>
+      <table class="report-table">
+        <tr><th>#</th><th>Threat Vector</th><th>Domain</th><th>Exposure Signal</th><th>Score</th></tr>
+        ${rows}
+      </table>
+    </div>`;
+}
+
+function buildRecommendationsSection(recs) {
+  const items = recs.map((r, i) => `
+    <div class="rec-item">
+      <div class="rec-num">${i + 1}</div>
+      <div>
+        <span class="rec-title">${r.title}</span>
+        <span class="rec-detail">${r.detail}</span>
+      </div>
+    </div>`).join('');
+
+  return `
+    <div class="report-block">
+      <h3>🛡️ Remediation Recommendations</h3>
+      ${items}
+    </div>`;
+}
+
+function buildControlsReference() {
+  const controls = [
+    { ref: 'ISO 27001 A.6.3',  desc: 'Information security awareness, education and training',                  scope: 'All domains'            },
+    { ref: 'ISO 27001 A.5.25', desc: 'Assessment and decision on information security events',                  scope: 'Vishing, Phishing'       },
+    { ref: 'ISO 27001 A.8.23', desc: 'Web filtering',                                                           scope: 'Phishing'                },
+    { ref: 'ISO 27001 A.5.16', desc: 'Identity management',                                                     scope: 'Authority Exploitation'  },
+    { ref: 'NIST PR.AT-1',     desc: 'Users are informed and trained on security responsibilities',             scope: 'All domains'            },
+    { ref: 'NIST PR.AT-2',     desc: 'Privileged users understand their roles and responsibilities',            scope: 'Authority Exploitation'  },
+    { ref: 'NIST DE.CM-8',     desc: 'Vulnerability scans are performed',                                      scope: 'Phishing'                },
+    { ref: 'NIST RS.CO-2',     desc: 'Incidents are reported consistent with established criteria',             scope: 'Vishing'                 },
+    { ref: 'NIST PR.AC-4',     desc: 'Access permissions are managed per the principle of least privilege',     scope: 'Reciprocity & Urgency'   }
+  ];
+  const rows = controls.map(c => `
+    <tr>
+      <td><span class="control-tag">${c.ref}</span></td>
+      <td>${c.desc}</td>
+      <td>${c.scope}</td>
+    </tr>`).join('');
+
+  return `
+    <div class="report-block">
+      <h3>📐 Applicable Controls Reference</h3>
+      <table class="report-table">
+        <tr><th>Control Reference</th><th>Description</th><th>Domain Applicability</th></tr>
+        ${rows}
+      </table>
+    </div>`;
+}
+
+function buildDisclaimer() {
+  return `
+    <div class="report-block" style="border-color:rgba(139,148,158,.3);">
+      <h3>⚖️ Disclaimer</h3>
+      <p style="font-size:12px;color:var(--muted);line-height:1.9;">
+        This report is generated by the PsyShield automated behavioural assessment platform and is intended for educational
+        and awareness purposes only. Results reflect responses to simulated scenarios and do not constitute a formal security
+        audit, penetration test, or certified compliance assessment under ISO/IEC 27001 or NIST CSF. For formal certification
+        or compliance evaluations, engage a qualified third-party assessor. All assessment data is processed locally within
+        the browser environment — no responses are transmitted to or stored by any external system.
+      </p>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DOMAIN NARRATIVE GENERATOR
+   Produces executive-tone, non-judgmental findings text.
+═══════════════════════════════════════════════════════════════════════════ */
+function getCategoryNarrative(cat, pct) {
+  const high = pct > 50;
+  const narratives = {
+    'Phishing': high
+      ? 'Response patterns indicate material susceptibility to email-based deception campaigns, including authority-framed and urgency-driven phishing. This exposure profile presents viable pathways to credential compromise or financial fraud.'
+      : 'Response patterns indicate partial susceptibility in email deception scenarios, particularly where urgency or sender familiarity is present. Targeted reinforcement of link verification habits is advisable.',
+
+    'Vishing': high
+      ? 'The subject exhibits significant susceptibility to telephone-based social engineering, including impersonation of IT support functions, financial institutions, and regulatory bodies. This represents a material insider threat enablement vector.'
+      : 'Response patterns indicate a generally cautious posture toward unsolicited telephone contact, with residual susceptibility when authority or institutional trust is invoked.',
+
+    'Authority Exploitation': high
+      ? 'Hierarchical pressure and authority impersonation are effective manipulation vectors for this subject. Business Email Compromise, executive impersonation, and fraudulent regulatory contact all represent viable attack paths within this domain.'
+      : 'Some susceptibility is observed when requests originate from perceived authority figures. Reinforcing out-of-band verification discipline for all consequential requests would reduce residual exposure.',
+
+    'Social Proof': high
+      ? 'Collective influence and peer conformity are effective drivers of compliance-based decisions for this subject. Attack vectors exploiting group behaviour, competitive benchmarking, or manufactured consensus present a material risk.'
+      : 'Group dynamics occasionally override individual security judgement, particularly in time-pressured collaborative contexts. Awareness of conformity as an active manipulation tactic is recommended.',
+
+    'Reciprocity & Urgency': high
+      ? 'Obligation framing and artificial urgency consistently influence decision-making across high-exposure scenarios. Scareware, fake emergency alerts, and reciprocity-based access requests all represent exploitable behavioural pathways.'
+      : 'Some susceptibility to urgency-framed scenarios is noted. Reinforcing protocol-first decision frameworks for unexpected alerts and access requests would reduce residual exposure in this domain.'
+  };
+  return narratives[cat] || 'Detailed narrative is not available for this domain.';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RECOMMENDATION BUILDER
+═══════════════════════════════════════════════════════════════════════════ */
+function buildRecommendations(sortedFindings, tier) {
+  const recs = [];
+
+  if (tier === 'critical' || tier === 'elevated') {
+    recs.push({
+      title: 'Priority Action: Structured Security Awareness Training',
+      detail: 'Given the recorded exposure profile, completion of a comprehensive security awareness programme (minimum four hours) within 30 days is recommended as a priority remediation action. Monthly micro-learning modules should follow to sustain improvement. Aligned with ISO 27001 A.6.3 and NIST PR.AT-1.'
+    });
+  }
+
+  recs.push(
+    {
+      title: 'Multi-Channel Verification Protocol',
+      detail: 'Establish a consistent personal verification protocol: all requests involving financial transactions, credential disclosure, or sensitive data sharing must be confirmed through an independent out-of-band channel, irrespective of the apparent sender identity or urgency framing. Aligned with ISO 27001 A.5.25.'
+    },
+    {
+      title: 'Phishing Simulation Programme Enrolment',
+      detail: 'Participation in a recurring phishing simulation programme (quarterly cadence recommended) provides measurable, practical improvement in detection and reporting rates. Simulation results should inform targeted micro-training content. Aligned with ISO 27001 A.6.3 and NIST PR.AT-1.'
+    },
+    {
+      title: 'Credential Non-Disclosure Policy Reinforcement',
+      detail: 'No legitimate IT function, financial institution, or regulatory body will request passwords, one-time codes, or full card numbers. Any such request — regardless of context or apparent authority — should trigger a refusal and an escalation to the appropriate security or management channel. Aligned with ISO 27001 A.5.16 and NIST PR.AC-4.'
+    },
+    {
+      title: 'Incident Reporting Culture Development',
+      detail: 'Timely reporting of suspicious communications — emails, calls, or access requests — through the organisation\'s established reporting mechanism significantly reduces the breach impact window. All personnel should be conversant with the reporting pathway and escalation process. Aligned with NIST RS.CO-2.'
+    },
+    {
+      title: 'Authority Request Verification Workflow',
+      detail: 'All financial or data-sharing requests originating from executive or vendor channels should be subject to a documented verification workflow requiring multi-party approval and out-of-band authentication prior to action. This applies regardless of the apparent urgency of the request. Aligned with ISO 27001 A.5.16.'
+    }
+  );
+
+  if (sortedFindings[0].catPct > 50) {
+    recs.push({
+      title: `Domain-Specific Intervention: ${sortedFindings[0].cat}`,
+      detail: `The ${sortedFindings[0].cat} domain recorded the highest exposure signal in this assessment. Role-specific training content targeting this vector, supplemented by tabletop exercises simulating realistic scenarios within this category, is recommended as a targeted remediation action.`
+    });
+  }
+
+  return recs.slice(0, 6);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════════════════════════════ */
+function resetAssessment() {
+  state.answers      = {};
+  state.currentIndex = 0;
+  if (state.charts.radar) { state.charts.radar.destroy(); state.charts.radar = null; }
+  if (state.charts.bar)   { state.charts.bar.destroy();   state.charts.bar   = null; }
+  showTab('intro');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COPY REPORT TEXT
+═══════════════════════════════════════════════════════════════════════════ */
+function copyReportText(evt) {
+  const text = document.getElementById('report-container').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = evt.currentTarget;
+    const orig = btn.textContent;
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 2200);
+  });
+}
+</script>
+</body>
+</html>
